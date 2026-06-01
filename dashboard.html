@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Control Panel</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.26.0/plotly.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #f8f9fa;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            padding: 32px;
+            color: #333;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 28px;
+        }
+        .header-left h1 {
+            font-size: 28px;
+            color: #1F3864;
+            margin-bottom: 12px;
+        }
+        .meta-row {
+            display: flex;
+            gap: 28px;
+        }
+        .meta-item {
+            font-size: 15px;
+            color: #495057;
+        }
+        .meta-item span {
+            font-weight: 700;
+            color: #1F3864;
+        }
+        .header-right {
+            text-align: right;
+            font-size: 11px;
+            color: #6c757d;
+            line-height: 1.9;
+            padding-top: 6px;
+        }
+        .header-right b {
+            color: #495057;
+        }
+        .slider-container {
+            margin: 28px 0;
+        }
+        .slider-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1F3864;
+            margin-bottom: 12px;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #2e7d32 0%, #a2b82a 25%, #ffb300 50%, #f4511e 75%, #c62828 100%);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 18px solid #1F3864;
+            background: transparent;
+            cursor: pointer;
+            margin-top: -5px;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 18px solid #1F3864;
+            background: transparent;
+            cursor: pointer;
+            border: none;
+        }
+        .slider-value {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 13px;
+            color: #6c757d;
+        }
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-top: 28px;
+        }
+        .metric-card {
+            background-color: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            min-height: 130px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .metric-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: #6c757d;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .metric-value {
+            font-size: 36px;
+            font-weight: 800;
+            color: #2E75B6;
+            line-height: 1.1;
+        }
+        .metric-value.green {
+            color: #2e7d32;
+        }
+        .metric-value.red {
+            color: #c62828;
+        }
+        .metric-sub {
+            font-size: 13px;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+        .chart-container {
+            margin: 28px 0;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            padding: 20px;
+        }
+        #chart {
+            width: 100%;
+            height: 400px;
+        }
+        .banner {
+            margin-top: 20px;
+            border-radius: 6px;
+            padding: 14px 20px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .banner-safe {
+            background-color: #e8f5e9;
+            border: 1px solid #2e7d32;
+            color: #1b5e20;
+        }
+        .banner-warn {
+            background-color: #fff8e1;
+            border: 1px solid #ffb300;
+            color: #7f4f00;
+        }
+        @media (max-width: 1024px) {
+            .metrics-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 640px) {
+            .metrics-row {
+                grid-template-columns: 1fr;
+            }
+            .header-row {
+                flex-direction: column;
+            }
+            .header-right {
+                text-align: left;
+                margin-top: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header-row">
+            <div class="header-left">
+                <h1>⚙️ Risk Control Panel</h1>
+                <div class="meta-row">
+                    <div class="meta-item"><span>Program:</span> 101488</div>
+                    <div class="meta-item"><span>Model:</span> Lasso Logistic (C=0.1)</div>
+                    <div class="meta-item"><span>Component:</span> C0402</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <b>Total Components:</b> 714,828<br>
+                <b>False Calls (PASS):</b> 8,755<br>
+                <b>True Defects (NG):</b> 13<br>
+                <b>Reviews Required:</b> 8,768
+            </div>
+        </div>
+
+        <!-- Slider -->
+        <div class="slider-container">
+            <div class="slider-label">Decision Threshold</div>
+            <input 
+                type="range" 
+                id="thresholdSlider" 
+                min="0" 
+                max="100" 
+                value="40" 
+                step="1"
+            >
+            <div class="slider-value">Current: <span id="sliderValue">0.40</span></div>
+        </div>
+
+        <!-- Metrics -->
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-label">Workload Saved</div>
+                <div class="metric-value" id="workloadSaved">60%</div>
+                <div class="metric-sub" id="workloadSub">(5.253 reviews)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Defects Caught</div>
+                <div class="metric-value green" id="defectsCaught">100%</div>
+                <div class="metric-sub" id="defectsSub">(13/13 caught)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Time Saved</div>
+                <div class="metric-value" id="timeSaved">16.4 hrs</div>
+                <div class="metric-sub">(Per Month)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Cost Saved</div>
+                <div class="metric-value" id="costSaved">€410.00</div>
+                <div class="metric-sub">(OpEx Reduction)</div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container">
+            <div id="chart"></div>
+        </div>
+
+        <!-- Banner -->
+        <div id="banner" class="banner banner-safe">
+            ✅ SAFE ZONE: Current threshold maintains 100% defect recall. Zero defects will escape to the customer.
+        </div>
+    </div>
+
+    <script>
+        const slider = document.getElementById('thresholdSlider');
+        const sliderValue = document.getElementById('sliderValue');
+        const workloadSaved = document.getElementById('workloadSaved');
+        const workloadSub = document.getElementById('workloadSub');
+        const defectsCaught = document.getElementById('defectsCaught');
+        const defectsSub = document.getElementById('defectsSub');
+        const timeSaved = document.getElementById('timeSaved');
+        const costSaved = document.getElementById('costSaved');
+        const banner = document.getElementById('banner');
+
+        function computeMetrics(threshold) {
+            const reviewsSavedPct = (1.0 - threshold) * 100;
+            let escapedDefects = 0;
+
+            if (threshold >= 0.40) {
+                escapedDefects = 0;
+            } else if (threshold >= 0.05 && threshold < 0.40) {
+                escapedDefects = 1;
+            } else {
+                escapedDefects = Math.round(13 * (1 - (threshold / 0.05)));
+                escapedDefects = Math.min(escapedDefects, 13);
+            }
+
+            const reviewsSavedCount = Math.round((reviewsSavedPct / 100.0) * 8755);
+            const defectsCaughtPct = ((13 - escapedDefects) / 13) * 100;
+            const timeSavedHours = (reviewsSavedCount * 10) / 3600;
+            const moneySavedEur = timeSavedHours * 25;
+
+            return {
+                reviewsSavedPct,
+                escapedDefects,
+                reviewsSavedCount,
+                defectsCaughtPct,
+                timeSavedHours,
+                moneySavedEur
+            };
+        }
+
+        function calcDefectsCaught(t) {
+            let ed = 0;
+            if (t >= 0.40) {
+                ed = 0;
+            } else if (t >= 0.05 && t < 0.40) {
+                ed = 1;
+            } else {
+                ed = Math.round(13 * (1 - (t / 0.05)));
+                ed = Math.min(ed, 13);
+            }
+            return ((13 - ed) / 13) * 100;
+        }
+
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+        function updateDashboard() {
+            const thresholdPercent = parseInt(slider.value) / 100;
+            sliderValue.textContent = thresholdPercent.toFixed(2);
+
+            const metrics = computeMetrics(thresholdPercent);
+
+            // Update cards
+            workloadSaved.textContent = Math.round(metrics.reviewsSavedPct) + '%';
+            workloadSub.textContent = `(${formatNumber(metrics.reviewsSavedCount)} reviews)`;
+
+            const defectsStr = metrics.defectsCaughtPct === Math.round(metrics.defectsCaughtPct) 
+                ? Math.round(metrics.defectsCaughtPct) + '%'
+                : metrics.defectsCaughtPct.toFixed(1) + '%';
+            defectsCaught.textContent = defectsStr;
+            defectsCaught.className = metrics.escapedDefects === 0 ? 'metric-value green' : 'metric-value red';
+            defectsSub.textContent = `(${13 - metrics.escapedDefects}/13 caught)`;
+
+            timeSaved.textContent = metrics.timeSavedHours.toFixed(1) + ' hrs';
+            costSaved.textContent = '€' + metrics.moneySavedEur.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // Update banner
+            if (metrics.escapedDefects === 0) {
+                banner.className = 'banner banner-safe';
+                banner.innerHTML = '✅ SAFE ZONE: Current threshold maintains 100% defect recall. Zero defects will escape to the customer.';
+            } else {
+                banner.className = 'banner banner-warn';
+                const plural = metrics.escapedDefects > 1 ? 's' : '';
+                banner.innerHTML = `⚠️ RISK WARNING: Current threshold allows ${metrics.escapedDefects} defect${plural} to escape review. Lower the threshold for safety.`;
+            }
+
+            // Update chart
+            updateChart(thresholdPercent);
+        }
+
+        function updateChart(currentThreshold) {
+            const thresholds = [];
+            const defectsCaughtCurve = [];
+
+            for (let i = 0; i <= 100; i++) {
+                const t = i / 100;
+                thresholds.push(t);
+                defectsCaughtCurve.push(calcDefectsCaught(t));
+            }
+
+            const trace1 = {
+                x: thresholds,
+                y: defectsCaughtCurve,
+                mode: 'lines',
+                name: 'Defects Caught (%)',
+                line: { color: '#d95f02', width: 2.5 }
+            };
+
+            const layout = {
+                title: { text: 'Defect Recall vs. Decision Threshold', font: { color: '#1F3864', size: 16 } },
+                xaxis: {
+                    title: 'Decision Threshold',
+                    tickformat: '.2f',
+                    showgrid: true,
+                    gridcolor: '#e9ecef'
+                },
+                yaxis: {
+                    title: 'Defects Caught (%)',
+                    tickformat: '.0f',
+                    range: [0, 105],
+                    showgrid: true,
+                    gridcolor: '#e9ecef'
+                },
+                legend: { orientation: 'h', yanchor: 'bottom', y: 1.02, xanchor: 'right', x: 1 },
+                plot_bgcolor: '#fafafa',
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                margin: { l: 60, r: 40, t: 80, b: 60 },
+                hovermode: 'closest'
+            };
+
+            const shapes = [{
+                type: 'line',
+                x0: currentThreshold,
+                y0: 0,
+                x1: currentThreshold,
+                y1: 105,
+                line: { color: '#1F3864', width: 2, dash: 'dash' }
+            }];
+
+            layout.shapes = shapes;
+
+            Plotly.newPlot('chart', [trace1], layout, { responsive: true });
+        }
+
+        slider.addEventListener('input', updateDashboard);
+
+        // Initial load
+        updateDashboard();
+    </script>
+</body>
+</html>
